@@ -21,10 +21,9 @@ func resourceWallarmRegex() *schema.Resource {
 			Type:     schema.TypeFloat,
 			Computed: true,
 		},
-		// Custom Attack Detector list — differs from disable_attack_type/vpatch:
-		// includes `vpatch` (regex rules can be tagged as virtual-patch
-		// detectors); excludes `any` (regex must detect a specific attack
-		// class) and `invalid_xml`.
+		// Custom Attack Detector list - differs from disable_attack_type:
+		// excludes `any` (regex must detect a specific attack class) and
+		// `invalid_xml`. `vpatch` tags regex rules as virtual-patch detectors.
 		"attack_type": {
 			Type:     schema.TypeString,
 			Required: true,

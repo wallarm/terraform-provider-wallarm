@@ -316,8 +316,9 @@ Structurally-distinct rules are documented separately.
 
 ### 6.4 attack_type allowlists
 
-Per-resource curated subsets of the Proton enum: `disable_attack_type` / `vpatch`
-accept `any` and `invalid_xml`; `regex` accepts `vpatch` instead. Authoritative
+Per-resource curated subsets of the Proton enum: `disable_attack_type` and
+`vpatch` accept `any` and `invalid_xml`; `disable_attack_type` and `regex`
+accept `vpatch`. Authoritative
 live set: `GET /v2/attack_types`. Offline: `proton-types.md`.
 
 ## 7. References
