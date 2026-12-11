@@ -9,7 +9,7 @@ The Wallarm Terraform provider manages resources on the [Wallarm](https://www.wa
 ## Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.5
-- [Go](https://golang.org/doc/install) >= 1.24 (only to build from source)
+- [Go](https://golang.org/doc/install) >= 1.26 (only to build from source)
 
 ## Installation
 
