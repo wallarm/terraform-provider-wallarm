@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### New Features
+
+* **`wallarm_rule_disable_attack_type`: `attack_type` accepts `vpatch`** - disables detection of a virtual-patch attack type.
+
 ## [v2.4.0] - 2026-09-24
 
 ### Upgrade Steps

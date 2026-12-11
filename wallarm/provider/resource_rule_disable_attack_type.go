@@ -22,11 +22,11 @@ func resourceWallarmDisableAttackType() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{
 				"xss", "sqli", "rce", "xxe", "ptrav", "crlf", "redir", "nosqli",
 				"ldapi", "scanner", "mass_assignment", "ssrf", "ssi",
-				"mail_injection", "ssti", "any", "invalid_xml",
+				"mail_injection", "ssti", "any", "invalid_xml", "vpatch",
 			}, false),
 			Description: `Possible values: "xss", "sqli", "rce", "xxe", "ptrav", "crlf",
 				"redir", "nosqli", "ldapi", "scanner", "mass_assignment", "ssrf",
-				"ssi", "mail_injection", "ssti", "any", "invalid_xml"`,
+				"ssi", "mail_injection", "ssti", "any", "invalid_xml", "vpatch"`,
 		},
 
 		"action": resourcerule.ScopeActionSchema(),
