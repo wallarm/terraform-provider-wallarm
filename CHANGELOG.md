@@ -2,7 +2,7 @@
 
 ### Bug Fixes
 
-* **`enumerated_parameters`: integer point indexes** - `wallarm_rule_bola`, `wallarm_rule_enum` and `wallarm_rule_brute` read and import exact-mode points such as `["path", "0"]` instead of dropping the block; a non-integer index is rejected.
+* **`enumerated_parameters`: integer point indexes** - `wallarm_rule_bola`, `wallarm_rule_enum` and `wallarm_rule_brute` read and import exact-mode points such as `["path", "0"]` instead of dropping the block; an index that is not a plain integer, such as `"abc"` or `"01"`, is rejected.
 
 ### Other Changes
 

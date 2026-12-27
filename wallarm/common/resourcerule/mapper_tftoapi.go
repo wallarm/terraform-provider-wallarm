@@ -115,8 +115,10 @@ func pointIndexesToAPI(point []any) ([]any, error) {
 		value := point[i]
 		if indexPointTypes[typ] {
 			s, _ := value.(string)
+			// Only the canonical form ("1", not "01" or "+1") round-trips:
+			// the API returns the int, which reads back as strconv.Itoa(n).
 			n, err := strconv.Atoi(s)
-			if err != nil {
+			if err != nil || strconv.Itoa(n) != s {
 				return nil, fmt.Errorf("%s index must be an integer, got %q", typ, s)
 			}
 			value = n

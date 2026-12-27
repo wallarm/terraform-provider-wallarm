@@ -78,7 +78,7 @@ resource "wallarm_rule_brute" "wallarm_rule_brute_regexp" {
 * `mode` - parameters to be monitored via exact or or regex match (only one approach can be used within single mitigation control). Possible values: `regexp` , `exact`.
 Parameters for mode `exact`:
 * `points` - API Session parameters to be tracked for enumeration attempts.
-  * `point` - (**required**) parameter location as a flat list of strings, e.g. `["get", "id"]` or `["post", "json_doc", "hash", "user_id"]`. Integer indexes (`path`, `array`, `json_array` and the other index elements in the [Point Guide](../guides/point)) are written as strings and must be integers: `["path", "0"]`.
+  * `point` - (**required**) parameter location as a flat list of strings, e.g. `["get", "id"]` or `["post", "json_doc", "hash", "user_id"]`. Integer indexes (`path`, `array`, `json_array` and the other index elements in the [Point Guide](../guides/point)) are written as strings and must be integers without leading zeros or a `+` sign: `["path", "0"]`, not `["path", "00"]`.
   * `sensitive` - (optional) if `true`, the node sends the parameter's value to the Wallarm Cloud as a SHA-1 hash instead of plain text. Default: `false`.
 Parameters for mode `regexp`:
 * `name_regexps` - regular expression for parameter name.
