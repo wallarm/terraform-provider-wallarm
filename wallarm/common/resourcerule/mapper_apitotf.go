@@ -2,6 +2,7 @@ package resourcerule
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/wallarm/wallarm-go"
 )
@@ -80,7 +81,9 @@ func mapPointsToTF(points []*wallarm.Points) []any {
 			continue
 		}
 		point := make([]any, 0, len(pts.Point))
-		point = append(point, pts.Point...)
+		for _, element := range pts.Point {
+			point = append(point, pointElementToTF(element))
+		}
 		result = append(result, map[string]any{
 			"point":     point,
 			"sensitive": pts.Sensitive,
@@ -88,6 +91,19 @@ func mapPointsToTF(points []*wallarm.Points) []any {
 	}
 
 	return result
+}
+
+// pointElementToTF renders a point element for the string-typed `point` list.
+// JSON numbers (integer indexes such as `["path", 0]`) decode as float64.
+func pointElementToTF(element any) any {
+	switch e := element.(type) {
+	case string, nil:
+		return e
+	case float64:
+		return strconv.FormatFloat(e, 'f', -1, 64)
+	default:
+		return fmt.Sprintf("%v", e)
+	}
 }
 
 func AdvancedConditionsToTF(advancedConditions []wallarm.AdvancedCondition) []any {
