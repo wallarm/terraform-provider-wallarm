@@ -2,7 +2,7 @@
 
 ### Other Changes
 
-* **build(deps):** bump `terraform-plugin-sdk/v2` to v2.41.1; building from source requires Go 1.26.
+* **build(deps):** bump `terraform-plugin-sdk/v2` to v2.40.1; building from source requires Go 1.26.
 
 ## [v2.4.1] - 2026-12-11
 
