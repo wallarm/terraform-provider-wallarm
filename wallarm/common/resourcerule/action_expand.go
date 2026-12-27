@@ -106,54 +106,50 @@ func ExpandSetToActionDetailsList(action *schema.Set) ([]wallarm.ActionDetails, 
 	return as, nil
 }
 
+// pairedPointTypes are the point elements that consume the next element as
+// their key or index. Keep in sync with references/point.md (refreshed every
+// 30 days from spec/point_map.json via scripts/fetch_point_refs.py).
+var pairedPointTypes = map[string]bool{
+	// Core
+	"hash": true, "array": true, "json": true, "json_obj": true, "json_array": true,
+	// HTTP
+	pointKeyHeader: true, "cookie": true, pointKeyGet: true, "path": true, "multipart": true,
+	"form_urlencoded": true, "content_disp": true, "response_header": true,
+	// XML
+	"xml_pi": true, "xml_dtd_entity": true, "xml_tag_array": true, "xml_tag": true,
+	"xml_attr": true, "xml_comment": true,
+	// JWT / Protobuf / gRPC
+	"jwt": true, "grpc": true, "protobuf": true,
+	// ViewState
+	"viewstate_array": true, "viewstate_pair": true, "viewstate_triplet": true,
+	"viewstate_dict": true, "viewstate_sparse_array": true,
+	// GraphQL
+	"gql_query": true, "gql_mutation": true, "gql_subscription": true, "gql_fragment": true,
+	"gql_dir": true, "gql_spread": true, "gql_type": true, "gql_var": true,
+}
+
+// indexPointTypes are the paired point elements whose value is an integer
+// index (references/point.md § 6.2); the API stores it as a JSON number.
+var indexPointTypes = map[string]bool{
+	"path": true, "array": true, "json_array": true, "grpc": true,
+	"xml_pi": true, "xml_dtd_entity": true, "xml_tag_array": true, "xml_comment": true,
+	"viewstate_array": true, "viewstate_pair": true, "viewstate_triplet": true,
+}
+
 // WrapPointElements converts a flat API point array into a 2D string slice
 // for the Terraform point schema. 2-part elements (hash, header, get, form_urlencoded, etc.)
 // consume the next element as their value; 1-part elements (post, json_doc, uri, etc.) stand alone.
 func WrapPointElements(input []any) [][]string {
-	var result [][]string // This will store the final result as a 2D slice of strings
-	i := 0
-
-	for i < len(input) {
-		switch input[i] {
-		// Paired point types — consume the next element as key/index.
-		// Keep in sync with references/point.md (refreshed every 30 days
-		// from spec/point_map.json via scripts/fetch_point_refs.py).
-		case
-			// Core
-			"hash", "array", "json", "json_obj", "json_array",
-			// HTTP
-			pointKeyHeader, "cookie", pointKeyGet, "path", "multipart",
-			"form_urlencoded", "content_disp", "response_header",
-			// XML
-			"xml_pi", "xml_dtd_entity", "xml_tag_array", "xml_tag",
-			"xml_attr", "xml_comment",
-			// JWT / Protobuf / gRPC
-			"jwt", "grpc", "protobuf",
-			// ViewState
-			"viewstate_array", "viewstate_pair", "viewstate_triplet",
-			"viewstate_dict", "viewstate_sparse_array",
-			// GraphQL
-			"gql_query", "gql_mutation", "gql_subscription", "gql_fragment",
-			"gql_dir", "gql_spread", "gql_type", "gql_var":
-			// Check if there is a next element to include
-			if i+1 < len(input) {
-				// Convert both elements to strings and wrap them in a slice of strings
-				result = append(result, []string{
-					fmt.Sprintf("%v", input[i]),
-					fmt.Sprintf("%v", input[i+1]),
-				})
-				i++ // Skip the next element as it's already included
-			} else {
-				// If no next element, still wrap the special case string alone
-				result = append(result, []string{fmt.Sprintf("%v", input[i])})
-			}
-		default:
-			// For regular elements, convert to string and wrap it in a slice of strings
-			result = append(result, []string{fmt.Sprintf("%v", input[i])})
+	var result [][]string
+	for i := 0; i < len(input); i++ {
+		element := fmt.Sprintf("%v", input[i])
+		if typ, ok := input[i].(string); ok && pairedPointTypes[typ] && i+1 < len(input) {
+			result = append(result, []string{element, fmt.Sprintf("%v", input[i+1])})
+			i++
+			continue
 		}
-		i++ // Move to the next element
+		result = append(result, []string{element})
 	}
-
 	return result
 }
 

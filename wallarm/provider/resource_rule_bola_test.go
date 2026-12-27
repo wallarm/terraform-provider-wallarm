@@ -1,12 +1,17 @@
 package wallarm
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+	wallarm "github.com/wallarm/wallarm-go"
+
+	"github.com/wallarm/terraform-provider-wallarm/wallarm/common/resourcerule"
 )
 
 func TestAccRuleBolaExact(t *testing.T) {
@@ -343,6 +348,78 @@ resource "wallarm_rule_bola" %[1]q {
 				Config:      config,
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`name_regexps.*not allowed when mode = "exact"`),
+			},
+		},
+	})
+}
+
+// The API returns integer point indexes (`["path", 0]`); Read must store them
+// in the string-typed `point` list instead of dropping the whole block.
+func TestRuleBolaEnumeratedParametersNumericPointSetsState(t *testing.T) {
+	var ep wallarm.EnumeratedParameters
+	if err := json.Unmarshal([]byte(`{"mode":"exact","points":[{"sensitive":false,"point":["path",0]}]}`), &ep); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	d := schema.TestResourceDataRaw(t, resourceWallarmBola().Schema, map[string]any{})
+	if err := d.Set("enumerated_parameters", resourcerule.EnumeratedParametersToTF(&ep)); err != nil {
+		t.Fatalf("set enumerated_parameters: %v", err)
+	}
+	if got := d.Get("enumerated_parameters.0.points.0.point.1"); got != "0" {
+		t.Errorf("point index: got %#v, want \"0\"", got)
+	}
+}
+
+func TestAccRuleBolaExactNumericPoint(t *testing.T) {
+	const config = `
+resource "wallarm_rule_bola" "wallarm_rule_bola_numeric_point" {
+  mode = "block"
+
+  action {
+    type = "iequal"
+    value = "bola_numeric_point.example.com"
+    point = {
+      header = "HOST"
+    }
+  }
+
+  reaction {
+    block_by_ip = 1800
+  }
+
+  threshold {
+    count = 45
+    period = 60
+  }
+
+  enumerated_parameters {
+    mode = "exact"
+    points {
+      point     = ["path", "0"]
+      sensitive = false
+    }
+  }
+}
+`
+	const name = "wallarm_rule_bola.wallarm_rule_bola_numeric_point"
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV5ProviderFactories: testAccProtoV5ProviderFactories,
+		CheckDestroy:             testAccCheckWallarmRuleBolaDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "enumerated_parameters.0.mode", "exact"),
+					resource.TestCheckResourceAttr(name, "enumerated_parameters.0.points.#", "1"),
+					resource.TestCheckResourceAttr(name, "enumerated_parameters.0.points.0.point.0", "path"),
+					resource.TestCheckResourceAttr(name, "enumerated_parameters.0.points.0.point.1", "0"),
+				),
+			},
+			{
+				ResourceName:            name,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"rule_type"},
 			},
 		},
 	})
