@@ -1,7 +1,11 @@
 package resourcerule
 
 import (
+	"encoding/json"
+	"reflect"
 	"testing"
+
+	wallarm "github.com/wallarm/wallarm-go"
 )
 
 func TestEnumeratedParametersToAPI_RegexpModeAbsentBoolsYieldNilPointer(t *testing.T) {
@@ -274,5 +278,108 @@ func TestArbitraryConditionsToAPI_SingleCondition(t *testing.T) {
 	}
 	if len(got[0].Point) != 1 || len(got[0].Point[0]) != 2 {
 		t.Errorf("point shape: got %v", got[0].Point)
+	}
+}
+
+func exactInput(points ...[]any) []any {
+	list := make([]any, 0, len(points))
+	for _, p := range points {
+		list = append(list, map[string]any{"point": p, "sensitive": false})
+	}
+	return []any{map[string]any{"mode": "exact", "points": list}}
+}
+
+func TestEnumeratedParametersToAPI_ExactModeIndexTypesSendIntegers(t *testing.T) {
+	// references/point.md § 6.2: point types whose value is an integer index.
+	indexTypes := []string{
+		"path", "array", "json_array", "grpc",
+		"xml_pi", "xml_dtd_entity", "xml_tag_array", "xml_comment",
+		"viewstate_array", "viewstate_pair", "viewstate_triplet",
+	}
+	for _, typ := range indexTypes {
+		t.Run(typ, func(t *testing.T) {
+			got, err := EnumeratedParametersToAPI(exactInput([]any{typ, "7"}))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			want := []any{typ, 7}
+			if !reflect.DeepEqual(got.Points[0].Point, want) {
+				t.Errorf("point: got %#v, want %#v", got.Points[0].Point, want)
+			}
+		})
+	}
+}
+
+func TestEnumeratedParametersToAPI_ExactModePointChains(t *testing.T) {
+	cases := []struct {
+		name  string
+		point []any
+		want  []any
+	}{
+		{"string key stays string", []any{"get", "123"}, []any{"get", "123"}},
+		{"header key stays string", []any{"header", "0"}, []any{"header", "0"}},
+		{"json key stays string", []any{"post", "json_doc", "json", "1"}, []any{"post", "json_doc", "json", "1"}},
+		{"index mid-chain", []any{"post", "json_doc", "array", "3", "hash", "id"}, []any{"post", "json_doc", "array", 3, "hash", "id"}},
+		{"nested indexes", []any{"post", "json_doc", "json_array", "0", "json_array", "2"}, []any{"post", "json_doc", "json_array", 0, "json_array", 2}},
+		{"key named like an index type", []any{"get", "path"}, []any{"get", "path"}},
+		{"key named like an index type mid-chain", []any{"post", "json_doc", "hash", "array", "hash", "id"}, []any{"post", "json_doc", "hash", "array", "hash", "id"}},
+		{"index type without a value", []any{"path"}, []any{"path"}},
+		{"simple elements only", []any{"uri"}, []any{"uri"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := EnumeratedParametersToAPI(exactInput(tc.point))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !reflect.DeepEqual(got.Points[0].Point, tc.want) {
+				t.Errorf("point: got %#v, want %#v", got.Points[0].Point, tc.want)
+			}
+		})
+	}
+}
+
+func TestEnumeratedParametersToAPI_ExactModeRejectsNonIntegerIndex(t *testing.T) {
+	cases := map[string][]any{
+		"word":      {"path", "abc"},
+		"fraction":  {"array", "1.5"},
+		"empty":     {"path", nil},
+		"mid-chain": {"post", "json_doc", "json_array", "x", "hash", "id"},
+	}
+	for name, point := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := EnumeratedParametersToAPI(exactInput(point)); err == nil {
+				t.Errorf("expected an error for point %#v", point)
+			}
+		})
+	}
+}
+
+func TestEnumeratedParametersToAPI_ExactModeDoesNotMutateInput(t *testing.T) {
+	point := []any{"path", "0"}
+	if _, err := EnumeratedParametersToAPI(exactInput(point)); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if point[1] != "0" {
+		t.Errorf("input mutated: got %#v", point)
+	}
+}
+
+func TestEnumeratedParametersExactMode_RoundTrip(t *testing.T) {
+	const payload = `{"mode":"exact","points":[{"point":["path",0],"sensitive":false},{"point":["post","json_doc","array",2,"hash","id"],"sensitive":true},{"point":["get","123"],"sensitive":false}]}`
+	var ep wallarm.EnumeratedParameters
+	if err := json.Unmarshal([]byte(payload), &ep); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	back, err := EnumeratedParametersToAPI(EnumeratedParametersToTF(&ep))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := json.Marshal(back)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	if string(got) != payload {
+		t.Errorf("round trip:\n got %s\nwant %s", got, payload)
 	}
 }

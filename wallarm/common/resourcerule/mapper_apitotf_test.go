@@ -1,7 +1,9 @@
 package resourcerule
 
 import (
+	"encoding/json"
 	"fmt"
+	"reflect"
 	"testing"
 
 	wallarm "github.com/wallarm/wallarm-go"
@@ -241,5 +243,67 @@ func TestArbitraryConditionsToTF_MultiStepPointChain(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// decodeEnumeratedParameters decodes an API payload the way wallarm-go does,
+// so JSON numbers in `point` arrive as float64.
+func decodeEnumeratedParameters(t *testing.T, payload string) *wallarm.EnumeratedParameters {
+	t.Helper()
+	var ep wallarm.EnumeratedParameters
+	if err := json.Unmarshal([]byte(payload), &ep); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	return &ep
+}
+
+func exactPointsTF(t *testing.T, got []any) []any {
+	t.Helper()
+	if len(got) != 1 {
+		t.Fatalf("expected 1 element, got %d", len(got))
+	}
+	points, ok := got[0].(map[string]any)["points"].([]any)
+	if !ok {
+		t.Fatalf("points: got %v", got[0])
+	}
+	return points
+}
+
+func TestEnumeratedParametersToTF_ExactModePointElementsAreStrings(t *testing.T) {
+	cases := []struct {
+		name  string
+		point string
+		want  []any
+	}{
+		{"zero index", `["path", 0]`, []any{"path", "0"}},
+		{"multi-digit index", `["array", 12]`, []any{"array", "12"}},
+		{"large index keeps integer form", `["json_array", 10000000]`, []any{"json_array", "10000000"}},
+		{"index mid-chain", `["post", "json_doc", "array", 3, "hash", "id"]`, []any{"post", "json_doc", "array", "3", "hash", "id"}},
+		{"numeric-looking string key unchanged", `["get", "123"]`, []any{"get", "123"}},
+		{"string-only chain unchanged", `["header", "REFERER"]`, []any{"header", "REFERER"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ep := decodeEnumeratedParameters(t, `{"mode":"exact","points":[{"sensitive":false,"point":`+tc.point+`}]}`)
+			points := exactPointsTF(t, EnumeratedParametersToTF(ep))
+			got := points[0].(map[string]any)["point"]
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("point: got %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEnumeratedParametersToTF_ExactModeKeepsOrderAndSensitivity(t *testing.T) {
+	ep := decodeEnumeratedParameters(t, `{"mode":"exact","points":[
+		{"sensitive":false,"point":["path",0]},
+		{"sensitive":true,"point":["get","id"]}]}`)
+	points := exactPointsTF(t, EnumeratedParametersToTF(ep))
+	want := []any{
+		map[string]any{"point": []any{"path", "0"}, "sensitive": false},
+		map[string]any{"point": []any{"get", "id"}, "sensitive": true},
+	}
+	if !reflect.DeepEqual(points, want) {
+		t.Errorf("points: got %#v, want %#v", points, want)
 	}
 }

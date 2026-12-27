@@ -2,6 +2,7 @@ package resourcerule
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/samber/lo"
 	"github.com/wallarm/wallarm-go"
@@ -74,13 +75,17 @@ func mapEnumeratedParameterExactToAPI(enumeratedParameter map[string]any) (*wall
 	}
 
 	points := make([]*wallarm.Points, 0, len(pointsList))
-	for _, item := range pointsList {
+	for i, item := range pointsList {
 		pointsObj, ok := item.(map[string]any)
 		if !ok {
 			continue
 		}
 
-		point, _ := pointsObj["point"].([]any)
+		rawPoint, _ := pointsObj["point"].([]any)
+		point, err := pointIndexesToAPI(rawPoint)
+		if err != nil {
+			return nil, fmt.Errorf("enumerated_parameters.points[%d].point: %w", i, err)
+		}
 		sensitive, _ := pointsObj["sensitive"].(bool)
 
 		points = append(points, &wallarm.Points{
@@ -90,6 +95,34 @@ func mapEnumeratedParameterExactToAPI(enumeratedParameter map[string]any) (*wall
 	}
 
 	result.Points = points
+	return result, nil
+}
+
+// pointIndexesToAPI copies a flat point chain, converting the value of each
+// integer-index element (`["path", "0"]`) to an int, the form the API stores.
+func pointIndexesToAPI(point []any) ([]any, error) {
+	if point == nil {
+		return nil, nil
+	}
+	result := make([]any, 0, len(point))
+	for i := 0; i < len(point); i++ {
+		result = append(result, point[i])
+		typ, _ := point[i].(string)
+		if !pairedPointTypes[typ] || i+1 >= len(point) {
+			continue
+		}
+		i++
+		value := point[i]
+		if indexPointTypes[typ] {
+			s, _ := value.(string)
+			n, err := strconv.Atoi(s)
+			if err != nil {
+				return nil, fmt.Errorf("%s index must be an integer, got %q", typ, s)
+			}
+			value = n
+		}
+		result = append(result, value)
+	}
 	return result, nil
 }
 

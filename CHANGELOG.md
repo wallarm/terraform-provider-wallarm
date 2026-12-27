@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Bug Fixes
+
+* **`wallarm_rule_bola`, `wallarm_rule_enum`, `wallarm_rule_brute`: integer point indexes in `enumerated_parameters`** - an exact-mode point with an index (`["path", "0"]`, `["json_array", "2"]`) no longer drops the whole `enumerated_parameters` block on read, which broke `-generate-config-out` with "Insufficient enumerated_parameters blocks". Indexes are now sent to the API as integers, and a non-integer index is rejected.
+
 ### Other Changes
 
 * **build(deps):** bump `terraform-plugin-sdk/v2` to v2.40.1; building from source requires Go 1.26.
