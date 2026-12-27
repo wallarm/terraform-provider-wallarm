@@ -317,6 +317,9 @@ func TestEnumeratedParametersToAPI_ExactModePointChains(t *testing.T) {
 		want  []any
 	}{
 		{"string key stays string", []any{"get", "123"}, []any{"get", "123"}},
+		{"zero index", []any{"path", "0"}, []any{"path", 0}},
+		{"multi-digit index", []any{"array", "10"}, []any{"array", 10}},
+		{"non-index key keeps leading zero", []any{"get", "01"}, []any{"get", "01"}},
 		{"header key stays string", []any{"header", "0"}, []any{"header", "0"}},
 		{"json key stays string", []any{"post", "json_doc", "json", "1"}, []any{"post", "json_doc", "json", "1"}},
 		{"index mid-chain", []any{"post", "json_doc", "array", "3", "hash", "id"}, []any{"post", "json_doc", "array", 3, "hash", "id"}},
@@ -345,6 +348,12 @@ func TestEnumeratedParametersToAPI_ExactModeRejectsNonIntegerIndex(t *testing.T)
 		"fraction":  {"array", "1.5"},
 		"empty":     {"path", nil},
 		"mid-chain": {"post", "json_doc", "json_array", "x", "hash", "id"},
+		// Non-canonical integers would be sent as 1 / 0 and read back as
+		// "1" / "0", leaving a permanent diff against the config.
+		"leading zero":  {"path", "01"},
+		"double zero":   {"path", "00"},
+		"plus sign":     {"array", "+1"},
+		"negative zero": {"json_array", "-0"},
 	}
 	for name, point := range cases {
 		t.Run(name, func(t *testing.T) {
