@@ -2,7 +2,7 @@
 
 ### Bug Fixes
 
-* **`wallarm_rule_bola`, `wallarm_rule_enum`, `wallarm_rule_brute`: integer point indexes in `enumerated_parameters`** - an exact-mode point with an index (`["path", "0"]`, `["json_array", "2"]`) no longer drops the whole `enumerated_parameters` block on read, which broke `-generate-config-out` with "Insufficient enumerated_parameters blocks". Indexes are now sent to the API as integers, and a non-integer index is rejected.
+* **`enumerated_parameters`: integer point indexes** - `wallarm_rule_bola`, `wallarm_rule_enum` and `wallarm_rule_brute` read and import exact-mode points such as `["path", "0"]` instead of dropping the block; a non-integer index is rejected.
 
 ### Other Changes
 

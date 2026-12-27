@@ -78,6 +78,8 @@ resource "wallarm_rule_brute" "wallarm_rule_brute_regexp" {
 * `mode` - parameters to be monitored via exact or or regex match (only one approach can be used within single mitigation control). Possible values: `regexp` , `exact`.
 Parameters for mode `exact`:
 * `points` - API Session parameters to be tracked for enumeration attempts.
+  * `point` - (**required**) parameter location as a flat list of strings, e.g. `["get", "id"]` or `["post", "json_doc", "hash", "user_id"]`. Integer indexes (`path`, `array`, `json_array` and the other index elements in the [Point Guide](../guides/point)) are written as strings and must be integers: `["path", "0"]`.
+  * `sensitive` - (optional) the point's `sensitive` flag in the API. Default: `false`.
 Parameters for mode `regexp`:
 * `name_regexps` - regular expression for parameter name.
 * `value_regexps` - regular expression for parameter value.

@@ -11,9 +11,11 @@ A `point` locates the exact place in a request a rule inspects - a header value,
 a JSON field, a path segment, a decoded blob. In HCL it is a **list of lists of
 strings** (2D): each inner list is one step, and the steps chain from a base
 parser down through nested parsers to the leaf. The Go authority is
-`WrapPointElements` (`wallarm/common/resourcerule/action_expand.go`), which pairs
-and wraps the elements; the full chaining data is `spec/point_map.json` (fetched
-by `scripts/fetch_point_refs.py`, refresh every 30 days).
+`wallarm/common/resourcerule/action_expand.go`: `pairedPointTypes` lists the
+paired elements, `indexPointTypes` the paired elements whose value is an integer
+index (§6.2), and `WrapPointElements` pairs and wraps the elements by
+`pairedPointTypes`. The full chaining data is `spec/point_map.json` (fetched by
+`scripts/fetch_point_refs.py`, refresh every 30 days).
 
 ## 2. Model
 
@@ -41,6 +43,7 @@ the API expects.
 | Element | Role |
 |---|---|
 | `WrapPointElements` (`action_expand.go`) | Go authority: pairs/wraps a flat element list into the 2D `point` |
+| `pairedPointTypes`, `indexPointTypes` (`action_expand.go`) | The paired elements, and those whose value is an integer index |
 | `spec/point_map.json` | full chaining data (base points, children, paired/simple/array/parser flags) |
 | `proton-types.md` | Proton type IDs + simple/keys/array/parser flags + attack-type IDs |
 

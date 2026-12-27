@@ -71,7 +71,7 @@ A **Condition** maps to one `action {}` block in HCL:
 | `rule_import.go` | Shared 3-part import (`Import`) |
 | `rule_delete.go` | Shared `Delete` |
 | `counter_delete.go` | Counter-specific delete handling |
-| `action_expand.go` | `ExpandSetToActionDetailsList`, `WrapPointElements`, `ExpandPointsToTwoDimensionalArray` |
+| `action_expand.go` | `ExpandSetToActionDetailsList`, `WrapPointElements`, `ExpandPointsToTwoDimensionalArray`, `pairedPointTypes`, `indexPointTypes` |
 | `action_hash.go` | `HashActionDetails`, `TransformAPIActionToSchema`, `ActionDetailsToMap` |
 | `hash.go` | `ConditionsHash`, `PointHash` - Ruby-compatible SHA256 via `rawPack` (DB-verified against 4 real examples) |
 | `action_dir.go` | `ActionDirName` - filesystem-safe scope name, `{instance}_{domain}_{path}_{hash8}`, max 64 chars (prefix truncated at the last `_`) |
@@ -240,6 +240,11 @@ discussion.
   `exact` -> only `points`; `regexp` -> `name_regexps`+`value_regexps`
   (both required) + `additional_parameters`/`plain_parameters`. Use `[""]` to
   opt out of one filter.
+- **`enumerated_parameters.points[].point`** is a flat list of strings, not 2D.
+  The API returns integer indexes as JSON numbers: `pointElementToTF`
+  (`mapper_apitotf.go`) renders them as strings, and `pointIndexesToAPI`
+  (`mapper_tftoapi.go`) sends the value after each `indexPointTypes` element as
+  an integer and rejects a non-integer one.
 - **`arbitrary_conditions.point`** round-trips flat (API) <-> 2D (HCL) via
   `WrapPointElements` (`ArbitraryConditionsToTF`); a new nested-`point` rule that
   skips this force-replaces every plan.
