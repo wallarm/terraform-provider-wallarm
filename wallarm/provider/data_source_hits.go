@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -307,19 +306,6 @@ func decodeHitVectors(in []wallarm.AttackVector) ([]hitVector, error) {
 	return out, nil
 }
 
-// buildTimeRange extracts the time range from schema or defaults to 6 months.
-func buildTimeRange(d *schema.ResourceData) [][]any {
-	if v, ok := d.GetOk("time"); ok {
-		tl := v.([]any)
-		if len(tl) == 2 {
-			return [][]any{{tl[0], tl[1]}}
-		}
-	}
-	sixMonthsAgo := time.Now().AddDate(0, -6, 0).Unix()
-	now := time.Now().Unix()
-	return [][]any{{sixMonthsAgo, now}}
-}
-
 // resolveAttackTypes returns the attack types to filter by, using schema override or defaults.
 func resolveAttackTypes(d *schema.ResourceData) []string {
 	if v, ok := d.GetOk("attack_types"); ok {
@@ -333,150 +319,6 @@ func resolveAttackTypes(d *schema.ResourceData) []string {
 		}
 	}
 	return defaultAllowedAttackTypes
-}
-
-// fetchDirectHits fetches hits by request_id with standard noise filters.
-func fetchDirectHits(client wallarm.API, clientID int, requestID string, timeRange [][]any) ([]*wallarm.Hit, error) {
-	resp, err := client.HitRead(&wallarm.HitReadRequest{
-		Filter: &wallarm.HitFilter{
-			ClientID:        clientID,
-			RequestID:       requestID,
-			State:           nil,
-			NotType:         []string{"warn", "infoleak"},
-			Time:            timeRange,
-			NotState:        "falsepositive",
-			SecurityIssueID: nil,
-			NotExperimental: true,
-			NotAasmEvent:    true,
-		},
-		Limit:     HitFetchBatchSize,
-		Offset:    0,
-		OrderBy:   "time",
-		OrderDesc: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("error reading hits for request_id %s: %w", requestID, err)
-	}
-	return resp, nil
-}
-
-// fetchRelatedHitsByAttackIDs collects attack_ids from direct hits, then fetches
-// all related hits in batches, filtering by allowed attack types and matching action.
-func fetchRelatedHitsByAttackIDs(
-	client wallarm.API,
-	clientID int,
-	directHits []*wallarm.Hit,
-	attackTypes []string,
-	timeRange [][]any,
-	refDomain, refPath string,
-	refPoolID int,
-) ([]*wallarm.Hit, error) {
-	// Collect unique attack IDs. Each hit's AttackID is ["index_name", "actual_id"].
-	// The API filter expects [][]string: [["index","id1"],["index","id2"]].
-	// Deduplicate by the actual ID (last element).
-	seen := make(map[string]bool)
-	attackIDs := make([][]string, 0, len(directHits))
-	for _, h := range directHits {
-		if len(h.AttackID) < 2 {
-			continue
-		}
-		actualID := h.AttackID[len(h.AttackID)-1]
-		if actualID == "" || seen[actualID] {
-			continue
-		}
-		seen[actualID] = true
-		attackIDs = append(attackIDs, h.AttackID)
-	}
-
-	if len(attackIDs) == 0 {
-		log.Printf("[DEBUG] No attack_ids found in direct hits, skipping related hits fetch")
-		return nil, nil
-	}
-
-	log.Printf("[INFO] Fetching related hits for %d attack_ids", len(seen))
-
-	// Fetch in batches.
-	var allRelated []*wallarm.Hit
-	offset := 0
-	discarded := 0
-
-	for {
-		resp, err := client.HitRead(&wallarm.HitReadRequest{
-			Filter: &wallarm.HitFilter{
-				ClientID:          clientID,
-				AttackID:          attackIDs,
-				Type:              attackTypes,
-				State:             nil,
-				Time:              timeRange,
-				NotState:          "falsepositive",
-				SecurityIssueID:   nil,
-				NotExperimental:   true,
-				NotAasmEvent:      true,
-				NotWallarmScanner: true,
-			},
-			Limit:     HitFetchBatchSize,
-			Offset:    offset,
-			OrderBy:   "time",
-			OrderDesc: true,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("error fetching related hits at offset %d: %w", offset, err)
-		}
-
-		if len(resp) == 0 {
-			break
-		}
-
-		// Filter by matching action (domain + path + poolid).
-		// When refPath is hitsPathMultiple, the attack spans multiple paths — match on domain + poolid only.
-		for _, h := range resp {
-			pathMatch := refPath == hitsPathMultiple || h.Path == refPath
-			if h.Domain == refDomain && pathMatch && h.PoolID == refPoolID {
-				if refPath == hitsPathMultiple && h.Path != hitsPathMultiple {
-					log.Printf("[DEBUG] Including related hit %v with path=%s (refPath=[multiple], domain+poolid match)", h.ID, h.Path)
-				}
-				allRelated = append(allRelated, h)
-			} else {
-				discarded++
-				log.Printf("[DEBUG] Discarding related hit %v: action mismatch (domain=%s path=%s poolid=%d)",
-					h.ID, h.Domain, h.Path, h.PoolID)
-			}
-		}
-
-		if len(resp) < HitFetchBatchSize {
-			break
-		}
-		offset += HitFetchBatchSize
-	}
-
-	log.Printf("[INFO] Fetched %d related hits (%d discarded for action mismatch)", len(allRelated), discarded)
-	return allRelated, nil
-}
-
-// mergeHits combines direct and related hits, deduplicating by hit ID.
-func mergeHits(direct, related []*wallarm.Hit) []*wallarm.Hit {
-	seen := make(map[string]bool, len(direct))
-	for _, h := range direct {
-		seen[hitKey(h)] = true
-	}
-
-	merged := make([]*wallarm.Hit, len(direct), len(direct)+len(related))
-	copy(merged, direct)
-
-	for _, h := range related {
-		key := hitKey(h)
-		if !seen[key] {
-			seen[key] = true
-			merged = append(merged, h)
-		}
-	}
-
-	return merged
-}
-
-// hitKey returns a string key for deduplication based on hit ID components.
-func hitKey(h *wallarm.Hit) string {
-	return strings.Join(h.ID, "/")
 }
 
 // setEmptyHitsState sets empty values for all computed fields.
@@ -602,51 +444,6 @@ func vectorsToSchemaList(vectors []hitVector) []any {
 			"protocol":      v.Protocol,
 			"known_attack":  knownAttack,
 			"node_uuid":     v.NodeUUID,
-		})
-	}
-	return result
-}
-
-// hitsToSchemaList converts wallarm.Hit objects to the schema list format.
-func hitsToSchemaList(hits []*wallarm.Hit) []any {
-	result := make([]any, 0, len(hits))
-	for _, h := range hits {
-		pointStrings := make([]any, 0, len(h.Point))
-		for _, p := range h.Point {
-			pointStrings = append(pointStrings, fmt.Sprintf("%v", p))
-		}
-
-		pointWrapped := resourcerule.WrapPointElements(h.Point)
-		wrappedForSchema := make([]any, 0, len(pointWrapped))
-		for _, pw := range pointWrapped {
-			inner := make([]any, 0, len(pw))
-			for _, s := range pw {
-				inner = append(inner, s)
-			}
-			wrappedForSchema = append(wrappedForSchema, inner)
-		}
-
-		result = append(result, map[string]any{
-			"id":            h.ID,
-			"type":          h.Type,
-			"ip":            h.IP,
-			"statuscode":    h.StatusCode,
-			"time":          h.Time,
-			"value":         h.Value,
-			"stamps":        h.Stamps,
-			"stamps_hash":   h.StampsHash,
-			"point":         pointStrings,
-			"point_wrapped": wrappedForSchema,
-			"point_hash":    resourcerule.PointHash(h.Point),
-			"poolid":        h.PoolID,
-			"attack_id":     h.AttackID,
-			"block_status":  h.BlockStatus,
-			"request_id":    h.RequestID,
-			"domain":        h.Domain,
-			"path":          h.Path,
-			"protocol":      h.Protocol,
-			"known_attack":  h.KnownAttack,
-			"node_uuid":     h.NodeUUID,
 		})
 	}
 	return result
@@ -839,83 +636,6 @@ func groupVectorsForRules(vectors []hitVector, actionDetails []wallarm.ActionDet
 		if pm, ok := item["point"].(map[string]any); ok {
 			for k, val := range pm {
 				pointMap[k] = fmt.Sprintf("%v", val)
-			}
-		}
-		schemaActions = append(schemaActions, map[string]any{
-			"type":  item["type"],
-			"value": item["value"],
-			"point": pointMap,
-		})
-	}
-
-	return groups, schemaActions
-}
-
-// groupHitsForRules groups hits by point_hash, filtering by allowed attack types,
-// and converts action details to schema format. Returns the groups and schema actions
-// for use by both the expanded rules output and the aggregated output.
-func groupHitsForRules(hits []*wallarm.Hit, actionDetails []wallarm.ActionDetails, attackTypes []string) (map[string]*pointGroup, []map[string]any) {
-	// Build attack type filter set.
-	attackTypeSet := make(map[string]bool, len(attackTypes))
-	for _, at := range attackTypes {
-		attackTypeSet[at] = true
-	}
-
-	// Group hits by point_hash + attack_type. Each stamp belongs to a specific
-	// attack type, so grouping per type gives accurate stamp-to-type traceability.
-	groups := make(map[string]*pointGroup)
-	for _, h := range hits {
-		if !attackTypeSet[h.Type] {
-			continue
-		}
-
-		ph := resourcerule.PointHash(h.Point)
-		if ph == "" {
-			continue
-		}
-
-		// Key includes attack type — each type gets its own stamp list.
-		groupKey := ph
-		if h.Type != "" {
-			groupKey = ph + "_" + h.Type
-		}
-
-		g, exists := groups[groupKey]
-		if !exists {
-			wrapped := resourcerule.WrapPointElements(h.Point)
-			pointStrs := make([][]string, 0, len(wrapped))
-			pointStrs = append(pointStrs, wrapped...)
-			g = &pointGroup{PointWrapped: pointStrs}
-			groups[groupKey] = g
-		}
-
-		// Merge stamps for this attack type.
-		for _, s := range h.Stamps {
-			if s > 0 && !containsInt(g.Stamps, s) {
-				g.Stamps = append(g.Stamps, s)
-			}
-		}
-
-		// Track attack type (one per group).
-		if h.Type != "" && !containsStr(g.AttackTypes, h.Type) {
-			g.AttackTypes = append(g.AttackTypes, h.Type)
-		}
-	}
-
-	// Sort for deterministic output.
-	for _, g := range groups {
-		sort.Ints(g.Stamps)
-		sort.Strings(g.AttackTypes)
-	}
-
-	// Convert action details to schema format.
-	schemaActions := make([]map[string]any, 0, len(actionDetails))
-	for _, ad := range actionDetails {
-		item := resourcerule.ActionDetailToSchemaItem(ad)
-		pointMap := make(map[string]any)
-		if pm, ok := item["point"].(map[string]any); ok {
-			for k, v := range pm {
-				pointMap[k] = fmt.Sprintf("%v", v)
 			}
 		}
 		schemaActions = append(schemaActions, map[string]any{
