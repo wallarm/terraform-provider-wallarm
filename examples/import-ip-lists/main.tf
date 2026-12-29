@@ -131,7 +131,7 @@ EOT
   # Group entries by composite key.
   subnets_by_scope = {
     for key in local.subnet_group_keys :
-    key => [for e in local.subnet_entries if "${e.list_type}/${e.expired_at}/${e.app_key}" == key : e]
+    key => [for e in local.subnet_entries : e if "${e.list_type}/${e.expired_at}/${e.app_key}" == key]
   }
 
   # Build chunks (max 1000 subnets per resource).
@@ -180,8 +180,8 @@ output "summary" {
   value = {
     for list_type in var.list_types : list_type => {
       total_entries = length(data.wallarm_ip_lists.this[list_type].entries)
-      grouped       = length([for e in local.grouped_entries if e.list_type == list_type])
-      subnet_chunks = length([for s in local.subnet_chunks if s.list_type == list_type])
+      grouped       = length([for e in local.grouped_entries : e if e.list_type == list_type])
+      subnet_chunks = length([for s in local.subnet_chunks : s if s.list_type == list_type])
       import_file   = "${var.output_dir}/${list_type}_imports.tf"
     }
   }
