@@ -17,9 +17,6 @@ const (
 	// HintBulkFetchLimit is the number of hints fetched per page during cache lazy pagination.
 	HintBulkFetchLimit = 500
 
-	// HitFetchBatchSize is the number of hits fetched per API call.
-	HitFetchBatchSize = 500
-
 	// IPListCacheMaxRetries is the number of cache refresh retries after Create
 	// to wait for API propagation.
 	IPListCacheMaxRetries = 3

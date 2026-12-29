@@ -86,7 +86,8 @@ Notes:
 Resource documentation:
 [`wallarm_allowlist`](../resources/allowlist),
 [`wallarm_denylist`](../resources/denylist),
-[`wallarm_graylist`](../resources/graylist).
+[`wallarm_graylist`](../resources/graylist),
+[`wallarm_api_abuse_exceptions`](../resources/api_abuse_exceptions).
 
 ## Automated Bulk Import
 
@@ -191,6 +192,10 @@ data "wallarm_ip_lists" "allow" {
 
 data "wallarm_ip_lists" "gray" {
   list_type = "graylist"
+}
+
+data "wallarm_ip_lists" "api_abuse_exceptions" {
+  list_type = "api_abuse_exceptions"
 }
 ```
 

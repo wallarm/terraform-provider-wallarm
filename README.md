@@ -132,13 +132,14 @@ Request-level rules for detection tuning, virtual patching, and data handling. T
 | `wallarm_rule_credential_stuffing_point` | Credential stuffing detection points |
 | `wallarm_rule_api_abuse_mode` | Toggle API Abuse Prevention per request scope |
 
-### IP Lists (3 resources)
+### IP Lists (4 resources)
 
 | Resource | Description |
 |----------|-------------|
 | `wallarm_denylist` | Block IPs, countries, datacenters, or proxy types |
 | `wallarm_allowlist` | Allow specific traffic sources |
 | `wallarm_graylist` | Graylist for behavioral analysis |
+| `wallarm_api_abuse_exceptions` | Sources exempt from API Abuse Prevention bot checks |
 
 ### Integrations (11 resources)
 

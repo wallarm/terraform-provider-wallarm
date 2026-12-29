@@ -139,6 +139,7 @@ func Provider() *schema.Provider {
 			"wallarm_denylist":                       resourceWallarmDenylist(),
 			"wallarm_allowlist":                      resourceWallarmAllowlist(),
 			"wallarm_graylist":                       resourceWallarmGraylist(),
+			"wallarm_api_abuse_exceptions":           resourceWallarmAPIAbuseExceptions(),
 			"wallarm_integration_email":              resourceWallarmEmail(),
 			"wallarm_integration_opsgenie":           resourceWallarmOpsGenie(),
 			"wallarm_integration_slack":              resourceWallarmSlack(),

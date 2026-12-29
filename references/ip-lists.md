@@ -1,9 +1,11 @@
 # IP lists
 
 Reference for the `wallarm_allowlist` / `wallarm_denylist` / `wallarm_graylist`
-resources: the config-driven Read, the incremental Update, the provider-level
-cache, and the limits. Full field lists are the registry docs
-(`docs/resources/{allowlist,denylist,graylist}.md`).
+resources, and `wallarm_api_abuse_exceptions`, which shares their
+implementation (`api-abuse.md` § 6): the config-driven Read, the
+incremental Update, the provider-level cache, and the limits. Full field
+lists are the registry docs
+(`docs/resources/{allowlist,denylist,graylist,api_abuse_exceptions}.md`).
 
 ## 1. Overview
 
@@ -28,7 +30,7 @@ changes (§4).
 
 | Element | Role |
 |---|---|
-| `resourceWallarmIPListRead` | shared Read for all three list types |
+| `resourceWallarmIPListRead` | shared Read for all list types |
 | `ipListConfigValues` | reads the user's HCL scope values for cache lookup |
 | `resourceWallarmIPListUpdate` | Update handler (`resource_ip_list.go:273`) |
 | `ipListSubnetDiffUpdate` | incremental add/remove of changed subnets (`:302`) |

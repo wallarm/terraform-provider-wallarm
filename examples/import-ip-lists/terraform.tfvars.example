@@ -4,5 +4,8 @@ api_host  = "https://us1.api.wallarm.com"
 # Import all three list types (default).
 # list_types = ["denylist", "allowlist", "graylist"]
 
+# Include the API Abuse Prevention exception list:
+# list_types = ["denylist", "allowlist", "graylist", "api_abuse_exceptions"]
+
 # Or import a single list type:
 # list_types = ["denylist"]

@@ -40,9 +40,10 @@ func NewIPListCache() *IPListCache {
 		entries: make(map[wallarm.IPListType]map[string]IPCacheEntry),
 		loaded:  make(map[wallarm.IPListType]bool),
 		createMu: map[wallarm.IPListType]*sync.Mutex{
-			wallarm.DenylistType:  {},
-			wallarm.AllowlistType: {},
-			wallarm.GraylistType:  {},
+			wallarm.DenylistType:           {},
+			wallarm.AllowlistType:          {},
+			wallarm.GraylistType:           {},
+			wallarm.APIAbuseExceptionsType: {},
 		},
 	}
 }
