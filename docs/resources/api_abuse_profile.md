@@ -57,8 +57,16 @@ At least one bot type block is required. A bot type without a block is not detec
 
 Each bot type block takes:
 
-* `sensitivity` - (**required**) detection sensitivity. Possible values: `paranoid`, `normal`, `safe`.
-* `response_action` - (optional) reaction to a detected bot. Possible values: `black`, `gray`, `monitoring`, `session`, `ip_session`. Default: `black`.
+* `sensitivity` - (**required**) detection sensitivity. Possible values, with their Console names:
+  * `paranoid` - Paranoid: fewer bots get through, some legitimate requests may be blocked.
+  * `normal` - Normal (recommended): stops most bots with few false positives.
+  * `safe` - Safe mode: no legitimate requests are blocked, more bots get through.
+* `response_action` - (optional) reaction to a detected bot. Default: `black`. Possible values, with their Console names:
+  * `monitoring` - Register attack: the bot's requests are recorded as attacks, not blocked.
+  * `black` - Denylist IP: the bot's IP is denylisted for `block_time`.
+  * `gray` - Graylist IP: the bot's IP is graylisted for `block_time`.
+  * `session` - Denylist session: the bot's session is denylisted for `block_time`.
+  * `ip_session` - Denylist session and IP: both are denylisted for `block_time`.
 * `block_time` - (optional) minutes the source stays blocked, 1 to 2147483647. Default: `60`.
 
 ## Attributes Reference
