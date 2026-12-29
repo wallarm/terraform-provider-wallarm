@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### New Features
+
+* **`wallarm_api_abuse_profile`** - new resource managing API Abuse Prevention profiles: per-bot-type sensitivity and reaction for the applications assigned to the profile.
+
+### Other Changes
+
+* **build(deps):** bump `wallarm-go` to v0.15.0.
+
 ## [v2.4.2] - 2026-12-28
 
 ### Bug Fixes

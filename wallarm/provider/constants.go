@@ -1,5 +1,7 @@
 package wallarm
 
+import "time"
+
 // API pagination and batch size limits.
 // All limits are centralized here to avoid scattering across files.
 const (
@@ -25,3 +27,8 @@ const (
 	// IPListCacheRetryDelay is the wait time between cache refresh retries.
 	IPListCacheRetryDelay = 3
 )
+
+// APIAbuseConflictRetryTimeout bounds how long a profile create or update
+// retries a 409: Terraform applies two profiles in parallel, so the one
+// receiving an application can run before the one giving it up.
+const APIAbuseConflictRetryTimeout = time.Minute

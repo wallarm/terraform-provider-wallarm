@@ -130,6 +130,7 @@ func Provider() *schema.Provider {
 			"wallarm_rules_settings":                 resourceWallarmRulesSettings(),
 			"wallarm_global_mode":                    resourceWallarmGlobalMode(),
 			"wallarm_node":                           resourceWallarmNode(),
+			"wallarm_api_abuse_profile":              resourceWallarmAPIAbuseProfile(),
 			"wallarm_application":                    resourceWallarmApp(),
 			"wallarm_user":                           resourceWallarmUser(),
 			"wallarm_api_discovery_config":           resourceWallarmAPIDiscoveryConfig(),
