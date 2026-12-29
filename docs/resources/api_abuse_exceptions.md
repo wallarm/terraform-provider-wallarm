@@ -8,7 +8,7 @@ description: |-
 
 # wallarm_api_abuse_exceptions
 
-Provides the resource to manage the API Abuse Prevention exception list in the account. API Abuse Prevention does not check requests from the sources on this list for bots, in the applications each entry covers. Which bot types are checked, and how, is set by [`wallarm_api_abuse_profile`](api_abuse_profile).
+Provides the resource to manage the API Abuse Prevention [exception list][2] in the account. In the applications each entry covers, API Abuse Prevention does not mark the sources on this list as bots and does not add them to the denylist or graylist; other attacks from them are still detected and blocked. Which bot types are detected, and how, is set by [`wallarm_api_abuse_profile`](api_abuse_profile).
 
 Supports four mutually exclusive entry types: IP addresses/subnets, countries, datacenters, and proxy types. Only one type can be used per resource.
 
@@ -106,4 +106,7 @@ $ terraform import wallarm_api_abuse_exceptions.ips_0 8649/subnet/1804809600/app
 
 If the simple format (`subnet/{expiredAt}`) is used but entries have mixed application scopes, the import will error with guidance to use the `/apps/{appIDs}` format.
 
+For automated bulk import using the `wallarm_ip_lists` data source, see the [IP List Import Guide](../guides/ip_list_import).
+
 [1]: https://docs.wallarm.com/installation/multi-tenant/overview/
+[2]: https://docs.wallarm.com/api-abuse-prevention/exceptions/

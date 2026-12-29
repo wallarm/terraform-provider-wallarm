@@ -21,8 +21,8 @@ func dataSourceWallarmIPLists() *schema.Resource {
 			"list_type": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: validation.StringInSlice([]string{"allowlist", "denylist", "graylist"}, false),
-				Description:  "IP list type: allowlist, denylist, or graylist",
+				ValidateFunc: validation.StringInSlice([]string{"allowlist", "denylist", "graylist", "api_abuse_exceptions"}, false),
+				Description:  "IP list type: allowlist, denylist, graylist, or api_abuse_exceptions",
 			},
 
 			"entries": {
@@ -134,6 +134,8 @@ func mapListType(s string) wallarm.IPListType {
 		return wallarm.DenylistType
 	case "graylist":
 		return wallarm.GraylistType
+	case "api_abuse_exceptions":
+		return wallarm.APIAbuseExceptionsType
 	default:
 		return wallarm.IPListType(s)
 	}

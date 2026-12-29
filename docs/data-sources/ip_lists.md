@@ -8,7 +8,7 @@ description: |-
 
 # wallarm_ip_lists
 
-Reads all active IP list entries for a given list type (allowlist, denylist, or graylist) from the Wallarm API. Expired entries are automatically filtered out.
+Reads all active IP list entries for a given list type (allowlist, denylist, graylist, or the API Abuse Prevention exception list) from the Wallarm API. Expired entries are automatically filtered out.
 
 Used by the import module to discover existing IP list entries and generate Terraform import blocks.
 
@@ -24,7 +24,7 @@ output "denylist_entries" {
 }
 ```
 
-### Query All Three List Types
+### Query All List Types
 
 ```hcl
 data "wallarm_ip_lists" "deny" {
@@ -38,12 +38,16 @@ data "wallarm_ip_lists" "allow" {
 data "wallarm_ip_lists" "gray" {
   list_type = "graylist"
 }
+
+data "wallarm_ip_lists" "api_abuse_exceptions" {
+  list_type = "api_abuse_exceptions"
+}
 ```
 
 ## Argument Reference
 
 * `client_id` - (Optional) ID of the client to query. Defaults to the provider's default client ID.
-* `list_type` - (Required) IP list type. Must be one of: `"allowlist"`, `"denylist"`, `"graylist"`.
+* `list_type` - (Required) IP list type. Must be one of: `"allowlist"`, `"denylist"`, `"graylist"`, `"api_abuse_exceptions"`.
 
 ## Attributes Reference
 

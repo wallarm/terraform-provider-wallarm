@@ -36,6 +36,11 @@ resource "wallarm_api_abuse_exceptions" %[1]q {
   time_format = "RFC3339"
   time        = %[4]q
 }
+
+data "wallarm_ip_lists" %[1]q {
+  list_type  = "api_abuse_exceptions"
+  depends_on = [wallarm_api_abuse_exceptions.%[1]s]
+}
 `, rnd, appID, quoted, expiry.Format(time.RFC3339))
 	}
 
@@ -49,6 +54,11 @@ resource "wallarm_api_abuse_exceptions" %[1]q {
 					resource.TestCheckResourceAttr(name, "reason", "tf-test-"+rnd),
 					resource.TestCheckResourceAttr(name, "entry_count", "2"),
 					resource.TestCheckResourceAttr(name, "untracked_count", "0"),
+					resource.TestCheckTypeSetElemNestedAttrs("data.wallarm_ip_lists."+rnd, "entries.*", map[string]string{
+						"reason":    "tf-test-" + rnd,
+						"values.0":  net + ".1/32",
+						"rule_type": "subnet",
+					}),
 				),
 			},
 			// Import before the update: an ip_range-only update keeps the ID from

@@ -75,6 +75,8 @@ locals {
     denylist  = "wallarm_denylist"
     allowlist = "wallarm_allowlist"
     graylist  = "wallarm_graylist"
+
+    api_abuse_exceptions = "wallarm_api_abuse_exceptions"
   }
 
   # Resolve client_id for import IDs.
