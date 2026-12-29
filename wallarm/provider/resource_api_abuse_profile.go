@@ -86,7 +86,7 @@ func resourceWallarmAPIAbuseProfile() *schema.Resource {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Default:     false,
-			Description: "Whether the analysis groups requests by host.",
+			Description: "Analyze behavior by: false analyzes requests to all domains of an application together (Applications), true analyzes each domain separately (Domains).",
 		},
 	}
 	for _, bt := range apiAbuseBotTypes {

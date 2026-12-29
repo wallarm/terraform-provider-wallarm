@@ -44,7 +44,7 @@ resource "wallarm_api_abuse_profile" "shop" {
 * `description` - (optional) description of the profile, up to 255 characters. Default: `""`.
 * `ignore_bad_ua_categories` - (optional) categories of bad User-Agent that the analysis does not count against a source. Possible values: `scanner`, `script`, `crawler`, `fake_good_bot`.
 * `enabled` - (optional) whether the profile is enabled. Default: `true`.
-* `grouping_enabled` - (optional) whether the analysis groups requests by host. Default: `false`.
+* `grouping_enabled` - (optional) the Console's "Analyze behavior by" setting. `false` - Applications: requests to all domains of an application are analyzed together. `true` - Domains: requests to each domain are analyzed separately. Default: `false`.
 * `client_id` - (optional) ID of the client (tenant). The value is required for [multi-tenant scenarios][1]. Changing it creates a new profile.
 
 At least one bot type block is required. A bot type without a block is not detected. Each block appears at most once:
