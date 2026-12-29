@@ -103,11 +103,6 @@ argument.
    `hits` has one element per vector (`vectorsToSchemaList`), both before the
    `attack_types` filter.
 
-The legacy hit-fetch helpers (`fetchDirectHits`,
-`fetchRelatedHitsByAttackIDs`, `mergeHits`, `groupHitsForRules`,
-`hitsToSchemaList`, `buildTimeRange`) stay in `data_source_hits.go`; the read
-does not call them.
-
 ### 4.2 Gating and persistence
 
 `wallarm_hits_index.ready` is `false` on create and `true` afterwards, made

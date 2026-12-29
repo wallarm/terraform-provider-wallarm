@@ -6,7 +6,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
-	wallarm "github.com/wallarm/wallarm-go"
 )
 
 // --- Unit tests for pure transformation functions (no API access) ---
@@ -348,51 +347,6 @@ func TestActionNameExtConditions_MultiDot(t *testing.T) {
 	}
 }
 
-func TestMergeHits_NoOverlap(t *testing.T) {
-	direct := []*wallarm.Hit{
-		{ID: []string{"a", "1"}, Type: "sqli"},
-		{ID: []string{"a", "2"}, Type: "xss"},
-	}
-	related := []*wallarm.Hit{
-		{ID: []string{"b", "3"}, Type: "rce"},
-	}
-
-	merged := mergeHits(direct, related)
-	if len(merged) != 3 {
-		t.Fatalf("expected 3 merged hits, got %d", len(merged))
-	}
-}
-
-func TestMergeHits_WithDuplicates(t *testing.T) {
-	direct := []*wallarm.Hit{
-		{ID: []string{"a", "1"}, Type: "sqli"},
-		{ID: []string{"a", "2"}, Type: "xss"},
-	}
-	related := []*wallarm.Hit{
-		{ID: []string{"a", "1"}, Type: "sqli"}, // duplicate
-		{ID: []string{"b", "3"}, Type: "rce"},
-	}
-
-	merged := mergeHits(direct, related)
-	if len(merged) != 3 {
-		t.Fatalf("expected 3 merged hits (1 dedup), got %d", len(merged))
-	}
-}
-
-func TestMergeHits_EmptyRelated(t *testing.T) {
-	direct := []*wallarm.Hit{
-		{ID: []string{"a", "1"}, Type: "sqli"},
-	}
-
-	merged := mergeHits(direct, nil)
-	if len(merged) != 1 {
-		t.Fatalf("expected 1 hit, got %d", len(merged))
-	}
-	if merged[0].Type != "sqli" {
-		t.Errorf("expected type=sqli, got %s", merged[0].Type)
-	}
-}
-
 func TestSchemaActionToDetails_HeaderCondition(t *testing.T) {
 	action := []map[string]any{
 		{
@@ -509,73 +463,6 @@ func TestSchemaActionToDetails_AbsentCondition(t *testing.T) {
 	}
 	if d.Value != nil {
 		t.Errorf("expected nil value for absent condition, got %v", d.Value)
-	}
-}
-
-func TestBuildRulesFromHits_BasicGrouping(t *testing.T) {
-	hits := []*wallarm.Hit{
-		{
-			ID:     []string{"a", "1"},
-			Type:   "sqli",
-			Stamps: []int{100, 200},
-			Point:  []any{"get", "q"},
-			Domain: "example.com",
-			Path:   "/api",
-			PoolID: 1,
-		},
-		{
-			ID:     []string{"a", "2"},
-			Type:   "xss",
-			Stamps: []int{300},
-			Point:  []any{"get", "q"},
-			Domain: "example.com",
-			Path:   "/api",
-			PoolID: 1,
-		},
-	}
-
-	actionDetails := []wallarm.ActionDetails{
-		{Type: "iequal", Point: []any{"header", "HOST"}, Value: "example.com"},
-	}
-
-	groups, schemaActions := groupHitsForRules(hits, actionDetails, defaultAllowedAttackTypes)
-
-	// Should produce 2 groups: one per attack type at the same point.
-	// sqli → stamps [100, 200], xss → stamps [300].
-	if len(groups) != 2 {
-		t.Fatalf("expected 2 groups (one per attack type), got %d", len(groups))
-	}
-
-	totalStamps := 0
-	totalTypes := 0
-	for _, g := range groups {
-		totalStamps += len(g.Stamps)
-		totalTypes += len(g.AttackTypes)
-		// Each group should have exactly 1 attack type.
-		if len(g.AttackTypes) != 1 {
-			t.Errorf("expected 1 attack type per group, got %d: %v", len(g.AttackTypes), g.AttackTypes)
-		}
-	}
-	if totalStamps != 3 {
-		t.Errorf("expected 3 total stamps across groups, got %d", totalStamps)
-	}
-	if totalTypes != 2 {
-		t.Errorf("expected 2 total attack types across groups, got %d", totalTypes)
-	}
-	if len(schemaActions) != 1 {
-		t.Errorf("expected 1 schema action, got %d", len(schemaActions))
-	}
-}
-
-func TestGroupHitsForRules_EmptyHits(t *testing.T) {
-	groups, _ := groupHitsForRules(nil, nil, defaultAllowedAttackTypes)
-	if len(groups) != 0 {
-		t.Errorf("expected 0 groups for nil hits, got %d", len(groups))
-	}
-
-	groups, _ = groupHitsForRules([]*wallarm.Hit{}, []wallarm.ActionDetails{}, defaultAllowedAttackTypes)
-	if len(groups) != 0 {
-		t.Errorf("expected 0 groups for empty hits, got %d", len(groups))
 	}
 }
 
