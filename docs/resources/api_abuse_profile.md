@@ -8,7 +8,7 @@ description: |-
 
 # wallarm_api_abuse_profile
 
-Provides the resource to manage API Abuse Prevention profiles. A profile sets, per bot type, how sensitive the detection is and how Wallarm reacts to a detected bot, for the applications assigned to it.
+Provides the resource to manage API Abuse Prevention [profiles][2]. A profile sets, per bot type, how sensitive the detection is and how Wallarm reacts to a detected bot, for the applications assigned to it.
 
 ## Example Usage
 
@@ -79,3 +79,4 @@ $ terraform import wallarm_api_abuse_profile.shop 8649/56740
 * `56740` - Profile ID.
 
 [1]: https://docs.wallarm.com/installation/multi-tenant/overview/
+[2]: https://docs.wallarm.com/api-abuse-prevention/setup/
