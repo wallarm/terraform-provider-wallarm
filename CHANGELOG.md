@@ -1,4 +1,4 @@
-## [Unreleased]
+## [v2.5.0] - 2026-12-29
 
 ### New Features
 
