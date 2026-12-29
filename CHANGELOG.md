@@ -6,6 +6,10 @@
 * **`data.wallarm_ip_lists`: `list_type` accepts `api_abuse_exceptions`** - reads the API Abuse Prevention exception list.
 * **`wallarm_api_abuse_profile`** - new resource managing API Abuse Prevention profiles: per-bot-type sensitivity and reaction for the applications assigned to the profile.
 
+### Bug Fixes
+
+* **`examples/import-ip-lists`:** fix the for-expression syntax that stopped the module from parsing; the module can also import `api_abuse_exceptions`.
+
 ### Other Changes
 
 * **build(deps):** bump `wallarm-go` to v0.15.0.
