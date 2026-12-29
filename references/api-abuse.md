@@ -98,3 +98,11 @@ Enum values match case-insensitively and are stored lowercase.
 The exception list is a fourth IP list, `list` `api_abuse_exceptions`, next
 to `allow`, `gray` and `block`. It uses the same routes, rule types,
 validations and create behaviour as the other lists (`ip-lists.md`).
+
+`wallarm_api_abuse_exceptions` (`resource_api_abuse_exceptions.go`) is
+`resourceWallarmIPList(wallarm.APIAbuseExceptionsType)`: the schema, the
+config-driven Read, the incremental update, the import ID formats and the
+`IPListCache` lock are those of `wallarm_allowlist`, `wallarm_denylist` and
+`wallarm_graylist`. Its resource ID carries `api_abuse_exceptions` where theirs
+carry `allow`, `deny` or `gray`. The `wallarm_ip_lists` data source does not
+read this list.

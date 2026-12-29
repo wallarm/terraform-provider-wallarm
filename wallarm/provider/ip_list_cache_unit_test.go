@@ -22,15 +22,15 @@ func TestIPListCache_NewIPListCache(t *testing.T) {
 		t.Fatal("createMu map is nil")
 	}
 
-	// Verify per-list-type mutexes exist for all three list types.
-	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType} {
+	// Verify per-list-type mutexes exist for every list type.
+	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType, wl.APIAbuseExceptionsType} {
 		if _, ok := cache.createMu[lt]; !ok {
 			t.Errorf("createMu missing entry for list type %q", lt)
 		}
 	}
 
 	// Empty cache should have zero entries for any list type.
-	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType} {
+	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType, wl.APIAbuseExceptionsType} {
 		if count := cache.EntryCount(lt); count != 0 {
 			t.Errorf("EntryCount(%q) = %d, want 0", lt, count)
 		}
@@ -251,7 +251,7 @@ func TestIPListCache_LockCreate_UnlockCreate(_ *testing.T) {
 	cache := NewIPListCache()
 
 	// Test that Lock/Unlock works without deadlock for each list type.
-	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType} {
+	for _, lt := range []wl.IPListType{wl.DenylistType, wl.AllowlistType, wl.GraylistType, wl.APIAbuseExceptionsType} {
 		cache.LockCreate(lt)
 		cache.UnlockCreate(lt)
 	}

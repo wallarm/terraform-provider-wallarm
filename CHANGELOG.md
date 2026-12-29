@@ -2,6 +2,7 @@
 
 ### New Features
 
+* **`wallarm_api_abuse_exceptions`** - new resource managing the API Abuse Prevention exception list: IPs, subnets, countries, datacenters and proxy types that API Abuse Prevention does not check for bots, per application. Same arguments and import formats as `wallarm_graylist`.
 * **`wallarm_api_abuse_profile`** - new resource managing API Abuse Prevention profiles: per-bot-type sensitivity and reaction for the applications assigned to the profile.
 
 ### Other Changes
